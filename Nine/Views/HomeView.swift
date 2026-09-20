@@ -61,6 +61,19 @@ struct HomeView: View {
                 .padding(.horizontal, NineLayout.horizontalScreenMargin)
                 .frame(maxWidth: .infinity)
             }
+            .safeAreaInset(edge: .bottom, spacing: 0) {
+                Link(destination: URL(string: "https://ninecamapp.com/privacy/")!) {
+                    Text("Privacy Policy")
+                        .font(NineType.body)
+                        .foregroundStyle(.white.opacity(NineOpacity.dimmed))
+                        .padding(.horizontal, NineLayout.horizontalScreenMargin)
+                        .frame(minHeight: 44)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .frame(maxWidth: .infinity)
+                .background(.black)
+            }
 
             if showsStartOverConfirmation {
                 ZStack {
