@@ -39,9 +39,9 @@
 		B20000000000000000000006 /* RollStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000008 /* RollStore.swift */; };
 		B20000000000000000000007 /* GridRenderer.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000007 /* GridRenderer.swift */; };
 		B20000000000000000000008 /* BlendEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000006 /* BlendEngine.swift */; };
-		B20000000000000000000009 /* RollViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000003; };
-		B20000000000000000000010 /* PhotoLibrarySaver.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000009; };
-		B30000000000000000000001 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = A30000000000000000000001; };
+		B20000000000000000000009 /* RollViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000003 /* RollViewModel.swift */; };
+		B20000000000000000000010 /* PhotoLibrarySaver.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000009 /* PhotoLibrarySaver.swift */; };
+		B30000000000000000000001 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = A30000000000000000000001 /* PrivacyInfo.xcprivacy */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -397,7 +397,7 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 9;
+				CURRENT_PROJECT_VERSION = 10;
 				DEVELOPMENT_TEAM = LH5L8WMW7Z;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = Nine/Info.plist;
@@ -420,7 +420,7 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 9;
+				CURRENT_PROJECT_VERSION = 10;
 				DEVELOPMENT_TEAM = LH5L8WMW7Z;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = Nine/Info.plist;

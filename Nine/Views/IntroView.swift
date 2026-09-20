@@ -5,6 +5,7 @@ struct IntroView: View {
     var buttonTitle = "Let's Go"
     let onBegin: () -> Void
     private let sampleImages = [
+        "IntroCarousel04",
         "IntroHero",
         "IntroCarousel01",
         "IntroCarousel02",
