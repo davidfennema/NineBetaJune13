@@ -46,6 +46,18 @@ struct RevealView: View {
                     .position(x: imageStage.centerX, y: swipeY)
                     .zIndex(2)
 
+                if let roll = viewModel.activeRoll, roll.canShareCompletedRoll {
+                    Button {
+                        Task { await viewModel.prepareRollShare(roll) }
+                    } label: {
+                        NineSharingLabel(title: "Share Completed Roll")
+                    }
+                    .frame(minHeight: 44)
+                    .disabled(viewModel.isTransferringRoll)
+                    .position(x: imageStage.centerX, y: swipeY + swipeHeight / 2 + 26)
+                    .zIndex(3)
+                }
+
                 edgeSwipeZone(height: geometry.size.height)
                     .position(x: 12, y: geometry.size.height / 2)
                     .zIndex(2)

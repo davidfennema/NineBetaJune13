@@ -30,5 +30,34 @@
 	<array>
 		<string>UIInterfaceOrientationPortrait</string>
 	</array>
+	<key>CFBundleDocumentTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleTypeName</key><string>Nine Camera Roll</string>
+			<key>CFBundleTypeRole</key><string>Viewer</string>
+			<key>LSHandlerRank</key><string>Owner</string>
+			<key>LSItemContentTypes</key><array><string>com.ninecamapp.nineroll</string></array>
+		</dict>
+	</array>
+	<key>UTExportedTypeDeclarations</key>
+	<array>
+		<dict>
+			<key>UTTypeIdentifier</key><string>com.ninecamapp.nineroll</string>
+			<key>UTTypeDescription</key><string>Nine Camera Roll</string>
+			<key>UTTypeConformsTo</key>
+			<array>
+				<string>public.data</string>
+				<string>public.content</string>
+			</array>
+			<key>UTTypeTagSpecification</key>
+			<dict>
+				<key>public.filename-extension</key><array><string>nineroll</string></array>
+				<key>public.mime-type</key><string>application/vnd.ninecamapp.roll</string>
+			</dict>
+		</dict>
+	</array>
+	<!-- Nine imports a snapshot. Request a copy instead of editing the sender's file. -->
+	<key>LSSupportsOpeningDocumentsInPlace</key><false/>
+
 </dict>
 </plist>

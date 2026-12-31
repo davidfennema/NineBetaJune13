@@ -385,10 +385,57 @@ struct CameraView: View {
         } label: {
             ZStack {
                 Circle()
-                    .stroke(.white.opacity(0.85), lineWidth: 2)
+                    .stroke(
+                        LinearGradient(
+                            stops: [
+                                .init(color: Color(white: 0.98), location: 0),
+                                .init(color: Color(white: 0.72), location: 0.28),
+                                .init(color: Color(white: 0.52), location: 0.58),
+                                .init(color: Color(white: 0.83), location: 0.85),
+                                .init(color: Color(white: 0.62), location: 1)
+                            ],
+                            startPoint: .topLeading,
+                            endPoint: .bottomTrailing
+                        ),
+                        lineWidth: 2
+                    )
+                    .overlay {
+                        Circle()
+                            .inset(by: 1.3)
+                            .stroke(.white.opacity(0.12), lineWidth: 0.6)
+                    }
                     .frame(width: 76, height: 76)
                 Circle()
-                    .fill(.white.opacity(isCapturing ? 0.42 : 0.92))
+                    .fill(
+                        LinearGradient(
+                            colors: [Color(white: 0.98), Color(white: 0.91), Color(white: 0.84)],
+                            startPoint: .topLeading,
+                            endPoint: .bottomTrailing
+                        )
+                    )
+                    .overlay {
+                        Circle()
+                            .fill(
+                                RadialGradient(
+                                    colors: [.white.opacity(0.30), .clear],
+                                    center: .init(x: 0.32, y: 0.22),
+                                    startRadius: 0,
+                                    endRadius: 44
+                                )
+                            )
+                    }
+                    .overlay {
+                        Circle()
+                            .strokeBorder(
+                                LinearGradient(
+                                    colors: [.white.opacity(0.70), .black.opacity(0.07)],
+                                    startPoint: .topLeading,
+                                    endPoint: .bottomTrailing
+                                ),
+                                lineWidth: 0.7
+                            )
+                    }
+                    .opacity(isCapturing ? 0.42 : 1)
                     .frame(width: 62, height: 62)
                     .scaleEffect(isCapturing ? 0.91 : 1)
             }
@@ -590,7 +637,7 @@ struct CameraView: View {
                         .font(NineType.rollTitle)
                         .foregroundStyle(.white.opacity(0.88))
 
-                    Text("Save for later?\n\nYou can keep up to 3 unfinished rolls.")
+                    Text("Save for later, or share with another Nine photographer.")
                         .font(NineType.body)
                         .multilineTextAlignment(.center)
                         .foregroundStyle(.white.opacity(0.58))
@@ -599,8 +646,7 @@ struct CameraView: View {
 
                 VStack(spacing: NineSpacing.medium) {
                     NineSecondaryButton(
-                        title: "Save First Pass",
-                        isDisabled: !viewModel.canSaveFirstPassForLater
+                        title: "Save First Pass"
                     ) {
                         Task {
                             if await viewModel.saveFirstPassForLater() {
@@ -611,6 +657,14 @@ struct CameraView: View {
                             }
                         }
                     }
+
+                    Button {
+                        guard let roll else { return }
+                        Task { await viewModel.prepareRollShare(roll) }
+                    } label: {
+                        NineSharingLabel(title: "Share First Pass", outlined: true)
+                    }
+                    .buttonStyle(NinePressButtonStyle())
 
                     NinePrimaryButton(title: "Begin Second Pass") {
                         triggerPassTransitionFeedback()
@@ -623,7 +677,7 @@ struct CameraView: View {
                         }
                     }
                 }
-                .disabled(viewModel.isSavingFirstPass)
+                .disabled(viewModel.isSavingFirstPass || viewModel.isTransferringRoll)
             }
         }
     }

@@ -1,0 +1,24 @@
+{
+  "identifier": "A4B617CF",
+  "nonRenewingSubscriptions": [],
+  "products": [
+    {
+      "displayPrice": "4.99",
+      "familyShareable": false,
+      "internalID": "E601782C",
+      "localizations": [
+        {
+          "description": "Start unlimited rolls with a single lifetime purchase.",
+          "displayName": "Unlimited Rolls",
+          "locale": "en_US"
+        }
+      ],
+      "productID": "com.afterimage.camera.lifetime",
+      "referenceName": "Nine Lifetime Unlock",
+      "type": "NonConsumable"
+    }
+  ],
+  "settings": { "_locale": "en_US", "_storefront": "USA" },
+  "subscriptionGroups": [],
+  "version": { "major": 3, "minor": 0 }
+}

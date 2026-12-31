@@ -72,28 +72,44 @@ struct ExposureCounterView: View {
                 Circle()
                     .fill(
                         LinearGradient(
-                            colors: [
-                                tint.opacity(0.13),
-                                tint.opacity(0.065)
-                            ],
-                            startPoint: .top,
-                            endPoint: .bottom
+                            colors: [Color(white: 0.15), Color(white: 0.065), Color(white: 0.025)],
+                            startPoint: .topLeading,
+                            endPoint: .bottomTrailing
                         )
                     )
                     .overlay {
-                        Circle()
-                            .stroke(tint.opacity(0.22), lineWidth: 1)
-                    }
-                    .overlay(alignment: .top) {
-                        Circle()
-                            .stroke(tint.opacity(0.18), lineWidth: 1)
-                            .blur(radius: 0.2)
-                            .offset(y: 0.5)
-                    }
-                    .overlay {
                         counterGlassHighlight
                     }
-                }
+                    .overlay {
+                        // Recessed glass: a soft inner shadow below the upper rim.
+                        Circle()
+                            .stroke(.black.opacity(0.65), lineWidth: 3)
+                            .blur(radius: 2)
+                            .offset(x: 0.5, y: 1.5)
+                            .clipShape(Circle())
+                    }
+                    .overlay {
+                        Circle()
+                            .strokeBorder(
+                                LinearGradient(
+                                    stops: [
+                                        .init(color: tint.opacity(0.65), location: 0),
+                                        .init(color: tint.opacity(0.27), location: 0.3),
+                                        .init(color: tint.opacity(0.10), location: 0.6),
+                                        .init(color: tint.opacity(0.30), location: 1)
+                                    ],
+                                    startPoint: .topLeading,
+                                    endPoint: .bottomTrailing
+                                ),
+                                lineWidth: 1.2
+                            )
+                    }
+                    .overlay {
+                        Circle()
+                            .inset(by: 1.7)
+                            .stroke(tint.opacity(0.045), lineWidth: 0.6)
+                    }
+            }
 
             ZStack {
                 if let outgoingLabel {
@@ -133,20 +149,19 @@ struct ExposureCounterView: View {
             let width = proxy.size.width
             let height = proxy.size.height
 
-            LinearGradient(
-                colors: [
-                    tint.opacity(0),
-                    tint.opacity(0.055),
-                    tint.opacity(0.018),
-                    tint.opacity(0)
-                ],
-                startPoint: .topLeading,
-                endPoint: .bottomTrailing
-            )
-            .frame(width: width * 0.56, height: height * 1.45)
-            .rotationEffect(.degrees(25))
-            .offset(x: width * 0.02, y: -height * 0.30)
-            .blur(radius: 0.8)
+            Ellipse()
+                .fill(
+                    RadialGradient(
+                        colors: [tint.opacity(0.14), tint.opacity(0.045), .clear],
+                        center: .center,
+                        startRadius: 0,
+                        endRadius: width * 0.56
+                    )
+                )
+                .frame(width: width * 1.25, height: height * 0.65)
+                .rotationEffect(.degrees(-35))
+                .offset(x: -width * 0.30, y: -height * 0.16)
+                .blur(radius: width * 0.06)
             .allowsHitTesting(false)
         }
         .clipShape(Circle())

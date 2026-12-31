@@ -143,6 +143,9 @@ struct Roll: Identifiable, Codable {
     var blendedImages: [UIImage]
     var gridImage: UIImage?
     var isSavedFirstPassRoll: Bool
+    var isSharedRoll: Bool = false
+    var importFingerprint: String? = nil
+    var receivedFirstPass: Bool = false
 
     init(id: UUID = UUID(), createdAt: Date = Date(), mode: RollMode, title: String? = nil) {
         self.id = id
@@ -169,7 +172,10 @@ struct Roll: Identifiable, Codable {
         secondPassImages: [CapturedFrame],
         blendedImages: [UIImage],
         gridImage: UIImage?,
-        isSavedFirstPassRoll: Bool = false
+        isSavedFirstPassRoll: Bool = false,
+        isSharedRoll: Bool = false,
+        importFingerprint: String? = nil,
+        receivedFirstPass: Bool = false
     ) {
         self.id = id
         self.createdAt = createdAt
@@ -182,6 +188,13 @@ struct Roll: Identifiable, Codable {
         self.blendedImages = blendedImages
         self.gridImage = gridImage
         self.isSavedFirstPassRoll = isSavedFirstPassRoll
+        self.isSharedRoll = isSharedRoll
+        self.importFingerprint = importFingerprint
+        self.receivedFirstPass = receivedFirstPass
+    }
+
+    var canShareCompletedRoll: Bool {
+        phase == .complete && receivedFirstPass
     }
 
     var capturedFrameCount: Int {
@@ -283,7 +296,7 @@ struct Roll: Identifiable, Codable {
     }
 
     private enum CodingKeys: String, CodingKey {
-        case id, createdAt, updatedAt, mode, title, phase, firstPassImages, secondPassImages, blendedImageData, gridImageData, isSavedFirstPassRoll
+        case id, createdAt, updatedAt, mode, title, phase, firstPassImages, secondPassImages, blendedImageData, gridImageData, isSavedFirstPassRoll, isSharedRoll, importFingerprint, receivedFirstPass
     }
 
     init(from decoder: Decoder) throws {
@@ -301,6 +314,10 @@ struct Roll: Identifiable, Codable {
         gridImage = try container.decodeIfPresent(Data.self, forKey: .gridImageData).flatMap(UIImage.init(data:))
         isSavedFirstPassRoll = try container.decodeIfPresent(Bool.self, forKey: .isSavedFirstPassRoll)
             ?? (phase == .awaitingSecondPass)
+        isSharedRoll = try container.decodeIfPresent(Bool.self, forKey: .isSharedRoll) ?? false
+        importFingerprint = try container.decodeIfPresent(String.self, forKey: .importFingerprint)
+        receivedFirstPass = try container.decodeIfPresent(Bool.self, forKey: .receivedFirstPass)
+            ?? (importFingerprint != nil && phase != .complete)
     }
 
     func encode(to encoder: Encoder) throws {
@@ -316,6 +333,9 @@ struct Roll: Identifiable, Codable {
         try container.encode(blendedImages.compactMap { $0.jpegData(compressionQuality: 0.96) }, forKey: .blendedImageData)
         try container.encodeIfPresent(gridImage?.jpegData(compressionQuality: 0.96), forKey: .gridImageData)
         try container.encode(isSavedFirstPassRoll, forKey: .isSavedFirstPassRoll)
+        try container.encode(isSharedRoll, forKey: .isSharedRoll)
+        try container.encodeIfPresent(importFingerprint, forKey: .importFingerprint)
+        try container.encode(receivedFirstPass, forKey: .receivedFirstPass)
     }
 }
 
@@ -339,9 +359,12 @@ struct RollManifest: Codable {
     let blendedFramePaths: [String]
     let gridPath: String?
     let isSavedFirstPassRoll: Bool
+    let isSharedRoll: Bool
+    let importFingerprint: String?
+    let receivedFirstPass: Bool
 
     private enum CodingKeys: String, CodingKey {
-        case id, createdAt, updatedAt, mode, title, phase, currentFrameIndex, firstPassFrames, secondPassFrames, blendedFramePaths, gridPath, isSavedFirstPassRoll
+        case id, createdAt, updatedAt, mode, title, phase, currentFrameIndex, firstPassFrames, secondPassFrames, blendedFramePaths, gridPath, isSavedFirstPassRoll, isSharedRoll, importFingerprint, receivedFirstPass
     }
 
     init(
@@ -356,7 +379,10 @@ struct RollManifest: Codable {
         secondPassFrames: [FrameReference],
         blendedFramePaths: [String],
         gridPath: String?,
-        isSavedFirstPassRoll: Bool
+        isSavedFirstPassRoll: Bool,
+        isSharedRoll: Bool = false,
+        importFingerprint: String? = nil,
+        receivedFirstPass: Bool = false
     ) {
         self.id = id
         self.createdAt = createdAt
@@ -370,6 +396,9 @@ struct RollManifest: Codable {
         self.blendedFramePaths = blendedFramePaths
         self.gridPath = gridPath
         self.isSavedFirstPassRoll = isSavedFirstPassRoll
+        self.isSharedRoll = isSharedRoll
+        self.importFingerprint = importFingerprint
+        self.receivedFirstPass = receivedFirstPass
     }
 
     init(from decoder: Decoder) throws {
@@ -387,6 +416,10 @@ struct RollManifest: Codable {
         gridPath = try container.decodeIfPresent(String.self, forKey: .gridPath)
         isSavedFirstPassRoll = try container.decodeIfPresent(Bool.self, forKey: .isSavedFirstPassRoll)
             ?? (phase == .awaitingSecondPass)
+        isSharedRoll = try container.decodeIfPresent(Bool.self, forKey: .isSharedRoll) ?? false
+        importFingerprint = try container.decodeIfPresent(String.self, forKey: .importFingerprint)
+        receivedFirstPass = try container.decodeIfPresent(Bool.self, forKey: .receivedFirstPass)
+            ?? (importFingerprint != nil && phase != .complete)
     }
 }
 

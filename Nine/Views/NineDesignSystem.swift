@@ -201,6 +201,45 @@ struct NinePrimaryButton: View {
     }
 }
 
+struct NineCollaborationMark: View {
+    static let sky = Color(red: 130 / 255, green: 206 / 255, blue: 1)
+
+    var body: some View {
+        Image("RollCollaboration")
+            .resizable()
+            .scaledToFit()
+            .foregroundStyle(Self.sky)
+    }
+}
+
+struct NineSharingLabel: View {
+    let title: String
+    var outlined = false
+    private let sky = NineCollaborationMark.sky
+
+    var body: some View {
+        HStack(spacing: NineSpacing.small) {
+            NineCollaborationMark()
+                .frame(width: outlined ? 26 : 22, height: outlined ? 26 : 22)
+                .accessibilityHidden(true)
+            Text(title)
+                .font(outlined ? NineType.primaryAction : NineType.body.weight(.medium))
+                .tracking(outlined ? 0.35 : 0)
+        }
+        .foregroundStyle(sky)
+        .frame(maxWidth: outlined ? .infinity : nil,
+               minHeight: outlined ? NineLayout.primaryButtonHeight : nil)
+        .background {
+            if outlined {
+                let border = RoundedRectangle(cornerRadius: NineLayout.controlCornerRadius, style: .continuous)
+                border.fill(sky.opacity(0.08))
+                    .overlay(border.strokeBorder(sky, lineWidth: 1))
+            }
+        }
+        .contentShape(Rectangle())
+    }
+}
+
 struct NineSecondaryButton: View {
     let title: String
     var isDisabled = false

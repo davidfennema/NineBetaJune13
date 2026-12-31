@@ -3,7 +3,26 @@ import UIKit
 
 @MainActor
 final class RollViewModel: ObservableObject {
-    static let savedFirstPassLimit = 3
+
+    @Published var rollShareItem: NineRollShareItem?
+    @Published var showsRollImporter = false
+    @Published var transferNotice: String?
+    // Keep only IDs here. Images already belong to Saved Rolls or Completed Rolls.
+    @Published private(set) var incomingIDs: [UUID] = []
+
+    var incomingRolls: [Roll] {
+        incomingIDs.compactMap { id in
+            savedFirstPassRolls.first { $0.id == id } ?? storedRolls.first { $0.id == id }
+        }
+    }
+
+    func dismissIncomingRolls() {
+        incomingIDs.removeAll()
+    }
+    @Published private(set) var isTransferringRoll = false
+    private var preparedShare: NineRollShareItem?
+    private var shareCompleted = false
+
 
     @Published private(set) var activeRoll: Roll?
     @Published private(set) var storedRolls: [Roll] = []
@@ -16,6 +35,7 @@ final class RollViewModel: ObservableObject {
     @Published var isExporting = false
 
     private let store: RollStore
+    let access: RollAccess
     private let blendEngine = BlendEngine()
     @Published private(set) var persistenceError: String?
     @Published private var developmentErrors: [UUID: String] = [:]
@@ -41,7 +61,9 @@ final class RollViewModel: ObservableObject {
     }
 
     init(store: RollStore = RollStore(),
+         access: RollAccess? = nil,
          photoSaver: @escaping ([UIImage]) async throws -> Void = PhotoLibrarySaver.save(images:)) {
+        self.access = access ?? RollAccess()
         self.store = store
         self.photoSaver = photoSaver
         resumeState = nil
@@ -95,6 +117,7 @@ final class RollViewModel: ObservableObject {
     func startRoll(mode: RollMode) async {
         print("[Nine] start roll requested · mode: \(mode.rawValue)")
         guard !isStartingRoll, !hasInProgressRoll else { return }
+        guard access.canStart else { access.showingOffer = true; return }
         isStartingRoll = true
         defer { isStartingRoll = false }
         stateVersion += 1
@@ -118,8 +141,161 @@ final class RollViewModel: ObservableObject {
             || resumeState != nil
     }
 
-    var canSaveFirstPassForLater: Bool {
-        savedFirstPassRolls.count < Self.savedFirstPassLimit
+    func prepareRollShare(_ roll: Roll) async {
+        guard !isTransferringRoll, preparedShare == nil else { return }
+        isTransferringRoll = true
+        defer { isTransferringRoll = false }
+        do {
+            await flushPendingPersistence()
+            guard !failedSaveIDs.contains(roll.id), !deletedRollIDs.contains(roll.id) else {
+                throw RollError.persistenceFailed
+            }
+            let item = try await NineRollTransfer.shared.export(roll)
+            guard !deletedRollIDs.contains(roll.id) else {
+                await NineRollTransfer.shared.removeExport(item)
+                return
+            }
+            preparedShare = item
+            shareCompleted = false
+            rollShareItem = item
+        } catch {
+            transferNotice = error.localizedDescription
+        }
+    }
+
+    func recordShareCompletion(completed: Bool, error: Error?) {
+        shareCompleted = completed && error == nil
+        if error != nil { transferNotice = "The roll could not be shared. Your original roll is still in Nine." }
+        rollShareItem = nil
+    }
+
+    // A cancelled sheet changes nothing. Successful handoff marks the roll
+    // shared, but leaves Save / Begin / Share available for the user's next choice.
+    func finishRollShare() async -> Bool {
+        guard let item = preparedShare else { return false }
+        isTransferringRoll = true
+        defer { isTransferringRoll = false }
+        let completed = shareCompleted
+        preparedShare = nil
+        shareCompleted = false
+        await NineRollTransfer.shared.removeExport(item)
+        guard completed, item.kind == .firstPass,
+              var roll = rollInMemory(id: item.rollID), roll.phase == .awaitingSecondPass else { return false }
+        roll.isSharedRoll = true
+        roll.touch()
+        updateRollInMemory(roll)
+        do {
+            try await persist(roll)
+            return true
+        } catch {
+            transferNotice = "The shared copy was handed off, but Nine could not save your local copy. Keep Nine open and retry saving."
+            return false
+        }
+    }
+
+    @discardableResult
+    func importRollFile(_ url: URL) async -> Bool {
+        guard beginImport() else { return false }
+        return await finishImport(inboxURL: url) { try await NineRollTransfer.shared.read(url) }
+    }
+
+    func acceptRollDrop(_ providers: [NSItemProvider]) -> Bool {
+        guard providers.count == 1, let provider = providers.first else {
+            transferNotice = "Drop one Nine roll at a time."
+            return false
+        }
+        guard beginImport() else { return false }
+        NineRollTransfer.loadDrop(provider) { result in
+            Task { @MainActor in
+                _ = await self.finishImport { try await NineRollTransfer.shared.readDrop(result.get()) }
+            }
+        }
+        return true
+    }
+
+    #if NINE_INBOX
+    private var drainingInbox = false
+
+    // Do not navigate away from active work. Import each snapshot once per
+    // activation and retain it on disk if local persistence fails.
+    func receiveStagedRolls(from inbox: ShareInbox) async {
+        guard !drainingInbox, !isTransferringRoll, preparedShare == nil,
+              transferNotice == nil else { return }
+        drainingInbox = true
+        defer { drainingInbox = false }
+        let files: [URL]
+        do { files = try inbox.waiting() }
+        catch {
+            transferNotice = "Nine couldn’t open the shared inbox. Reopen Nine to try again."
+            return
+        }
+        guard !files.isEmpty, beginImport() else { return }
+        defer { isTransferringRoll = false }
+        var messages = [String]()
+        for file in files {
+            _ = await finishImport(staged: file) { try await NineRollTransfer.shared.read(file) }
+            if let notice = transferNotice, !messages.contains(notice) { messages.append(notice) }
+        }
+        transferNotice = messages.isEmpty ? nil : messages.joined(separator: "\n\n")
+    }
+    #endif
+
+    private func beginImport() -> Bool {
+        guard !isTransferringRoll, preparedShare == nil else {
+            transferNotice = "Please finish the current roll transfer, then open this file again."
+            return false
+        }
+        isTransferringRoll = true
+        return true
+    }
+
+    private func finishImport(inboxURL: URL? = nil, staged: URL? = nil, load: () async throws -> Roll) async -> Bool {
+        defer { if staged == nil { isTransferringRoll = false } }
+        let roll: Roll
+        do {
+            roll = try await load()
+        } catch {
+            if let staged, let failure = error as? NineRollFileError {
+                switch failure {
+                case .invalid, .tooLarge: try? FileManager.default.removeItem(at: staged)
+                default: break // Keep retryable failures and future versions.
+                }
+            }
+            transferNotice = (error as? NineRollFileError ?? .unreadable).localizedDescription
+            return false
+        }
+        // Discard only iOS's private Inbox copy after save or duplicate detection.
+        func removeInboxCopy() {
+            if let staged { try? FileManager.default.removeItem(at: staged) }
+            if let url = inboxURL, NineRollTransfer.isInboxCopy(url) {
+                try? FileManager.default.removeItem(at: url)
+            }
+        }
+        do {
+            await flushPendingPersistence()
+            let existing = try await store.loadRolls().rolls
+            let inMemory = savedFirstPassRolls + storedRolls + Array(pendingSnapshots.values)
+            if (existing + inMemory).contains(where: { $0.importFingerprint == roll.importFingerprint }) {
+                removeInboxCopy()
+                transferNotice = "This shared roll is already in Nine. Your progress has been kept."
+                return false
+            }
+            // New local identity for every distinct import: an incoming file
+            // never overwrites the sender's roll, another import, or active work.
+            stateVersion += 1
+            try await persist(roll)
+            removeInboxCopy()
+            if roll.phase == .complete {
+                storedRolls.insert(archiveReady(roll), at: 0)
+            } else {
+                upsertSavedFirstPassRoll(roll)
+            }
+            incomingIDs.append(roll.id)
+            return true
+        } catch {
+            transferNotice = error.localizedDescription
+            return false
+        }
     }
 
     func parkActiveRollForLibrary() {
@@ -188,11 +364,6 @@ final class RollViewModel: ObservableObject {
         guard !isSavingFirstPass, var roll = activeRoll,
               roll.phase == .awaitingSecondPass,
               roll.firstPassImages.count == Roll.frameCount else {
-            return false
-        }
-
-        guard canSaveFirstPassForLater || savedFirstPassRolls.contains(where: { $0.id == roll.id }) else {
-            statusMessage = "You already have 3 saved rolls. Finish or delete one before saving another."
             return false
         }
 
@@ -280,6 +451,7 @@ final class RollViewModel: ObservableObject {
     }
 
     func discardResumableAndStart(mode: RollMode) async {
+        guard access.canStart else { access.showingOffer = true; return }
         guard !isReplacingRoll else { return }
         isReplacingRoll = true
         defer { isReplacingRoll = false }
@@ -358,6 +530,7 @@ final class RollViewModel: ObservableObject {
         }
         let frame = CapturedFrame(imageData: data, metadata: metadata)
         let milestone = try roll.append(frame)
+        if milestone == .firstPassComplete { access.recordFirstPass(id) }
         updateRollInMemory(roll)
         enqueuePersistence(for: roll)
         if milestone == .secondPassComplete { beginDevelopmentIfNeeded(roll) }
@@ -689,5 +862,172 @@ final class RollViewModel: ObservableObject {
 private extension Array {
     subscript(safe index: Index) -> Element? {
         indices.contains(index) ? self[index] : nil
+    }
+}
+
+// MARK: - Lifetime purchase and local introductory rolls
+
+import StoreKit
+
+@MainActor
+final class RollAccess: ObservableObject {
+    static let productID = "com.afterimage.camera.lifetime"
+    static let allowance = 3
+    // iOS AppTransaction uses CFBundleVersion, not the marketing version.
+    static let firstFreeBuild = 100
+    private static let usageKey = "nine.completedTrialPasses"
+    private let defaults: UserDefaults
+    private var used: [String]
+    @Published private(set) var remaining: Int
+    @Published private(set) var unlimited = false
+    @Published private(set) var verifiedApp = false
+    @Published private(set) var product: Product?
+    @Published private(set) var busy = false
+    @Published private(set) var pending = false
+    @Published private(set) var note: String?
+    @Published var showingOffer = false
+    private var generation = 0
+    private var legacy = false
+
+    init(defaults: UserDefaults = .standard) {
+        self.defaults = defaults
+        let ids = defaults.stringArray(forKey: Self.usageKey) ?? []
+        used = ids
+        remaining = max(0, Self.allowance - ids.count)
+    }
+
+    static func isPriorPurchase(_ version: String, production: Bool) -> Bool? {
+        guard production else { return false }
+        let parts = version.split(separator: ".", omittingEmptySubsequences: false)
+        guard let first = parts.first, let build = Int(first), build > 0,
+              parts.allSatisfy({ !$0.isEmpty && $0.allSatisfy(\.isNumber) }) else { return nil }
+        return build < firstFreeBuild
+    }
+
+    var canStart: Bool { unlimited || remaining > 0 }
+
+    func recordFirstPass(_ id: UUID) {
+        guard !unlimited, remaining > 0, !used.contains(id.uuidString) else { return }
+        used.append(id.uuidString)
+        defaults.set(used, forKey: Self.usageKey)
+        remaining = Self.allowance - used.count
+    }
+
+    func listen() async {
+        for await result in StoreKit.Transaction.updates {
+            guard !Task.isCancelled else { return }
+            await apply(result)
+        }
+    }
+
+    func refresh(force: Bool = false) async {
+        generation += 1
+        let request = generation
+        var purchased = false
+        var uncertain = false
+        for await result in StoreKit.Transaction.currentEntitlements {
+            switch result {
+            case .verified(let tx) where tx.productID == Self.productID:
+                purchased = tx.revocationDate == nil && tx.productType == .nonConsumable
+            case .unverified(let tx, _) where tx.productID == Self.productID:
+                uncertain = true
+            default: break
+            }
+        }
+        guard request == generation, !Task.isCancelled else { return }
+        if purchased {
+            unlock()
+            return
+        }
+        var prior: Bool?
+        do {
+            let receipt = try await (force ? AppTransaction.refresh() : AppTransaction.shared)
+            if case .verified(let app) = receipt {
+                prior = Self.isPriorPurchase(app.originalAppVersion, production: app.environment == .production)
+            }
+        } catch {
+            // Keep existing access if the App Store is temporarily unavailable.
+        }
+        guard request == generation, !Task.isCancelled else { return }
+        if let prior { legacy = prior }
+        verifiedApp = prior != nil && !uncertain
+        if legacy { unlock() }
+        else if verifiedApp { unlimited = false }
+    }
+
+    private func unlock() {
+        unlimited = true
+        pending = false
+        note = nil
+        showingOffer = false
+    }
+
+    private func apply(_ result: VerificationResult<StoreKit.Transaction>) async {
+        guard case .verified(let tx) = result else {
+            if result.unsafePayloadValue.productID == Self.productID {
+                note = "Nine couldn’t verify the purchase. Try Restore Purchases."
+            }
+            return
+        }
+        guard tx.productID == Self.productID, tx.productType == .nonConsumable else { return }
+        generation += 1
+        if tx.revocationDate == nil { unlock() }
+        else { unlimited = legacy; pending = false }
+        await tx.finish()
+    }
+
+    func loadOffer() async {
+        guard !busy else { return }
+        busy = true
+        defer { busy = false }
+        note = nil
+        await refresh()
+        guard !unlimited else { return }
+        guard verifiedApp else {
+            note = "Nine couldn’t verify your original download. Connect to the App Store and try Restore Purchases."
+            return
+        }
+        product = try? await Product.products(for: [Self.productID]).first { $0.type == .nonConsumable }
+        if product == nil { note = "The App Store price is unavailable. Please try again." }
+    }
+
+    func purchase() async {
+        guard !busy, !pending, !unlimited, let product else { return }
+        busy = true
+        defer { busy = false }
+        note = nil
+        await refresh()
+        guard !unlimited else { return }
+        guard verifiedApp else {
+            note = "Please restore purchases to verify your original download."
+            return
+        }
+        do {
+            switch try await product.purchase() {
+            case .success(let result): await apply(result)
+            case .pending: pending = !unlimited
+            case .userCancelled: break
+            @unknown default: note = "Please try again."
+            }
+        } catch {
+            note = "The purchase couldn’t be completed. Please try again."
+        }
+    }
+
+    func restore() async {
+        guard !busy else { return }
+        busy = true
+        defer { busy = false }
+        note = nil
+        do {
+            try await AppStore.sync()
+            await refresh()
+            if !unlimited && !verifiedApp { await refresh(force: true) }
+            if !unlimited {
+                note = verifiedApp ? "No previous purchase found for this Apple Account." : "Unable to verify purchases. Please try again."
+            }
+        } catch {
+            note = "Couldn’t restore purchases. Check your connection and try again."
+        }
     }
 }

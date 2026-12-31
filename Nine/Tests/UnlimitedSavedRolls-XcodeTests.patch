@@ -1,0 +1,30 @@
+--- a/NineTests/RollStoreTests.swift
++++ b/NineTests/RollStoreTests.swift
+@@ -519,9 +519,9 @@
+         XCTAssertEqual(model.activeRoll?.id, normal.id)
+     }
+ 
+-    func testSavedRollLimitStillAllowsOnlyThree() async throws {
+-        let store = makeAuditStore()
+-        for _ in 0..<RollViewModel.savedFirstPassLimit {
++    func testPersonalSavedRollsCanExceedThree() async throws {
++        let store = makeAuditStore()
++        for _ in 0..<5 {
+             var saved = try makeAwaitingSecondPassRoll()
+             saved.isSavedFirstPassRoll = true
+             try await store.save(saved)
+@@ -531,10 +531,10 @@
+         let model = RollViewModel(store: store)
+         await model.loadRolls(autoResume: true)
+         let saved = await model.saveFirstPassForLater()
+-        XCTAssertFalse(saved)
+-        XCTAssertEqual(model.savedFirstPassRolls.count, 3)
+-        XCTAssertEqual(model.activeRoll?.id, normal.id)
+-        XCTAssertFalse(model.activeRoll?.isSavedFirstPassRoll == true)
++        XCTAssertTrue(saved)
++        XCTAssertEqual(model.savedFirstPassRolls.count, 6)
++        XCTAssertNil(model.activeRoll)
++        XCTAssertTrue(model.savedFirstPassRolls.contains { $0.id == normal.id })
+     }
+ 
+     func testSavedAndCompletedRollWritesDoNotClearOtherResumeToken() async throws {

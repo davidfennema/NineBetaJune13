@@ -1,6 +1,8 @@
 import SwiftUI
+import UniformTypeIdentifiers
 
 struct HomeView: View {
+    @EnvironmentObject private var access: RollAccess
     @ObservedObject var viewModel: RollViewModel
     var onContinueRoll: (() -> Void)?
     var onStartRoll: ((RollMode, Bool) async -> Void)?
@@ -12,6 +14,7 @@ struct HomeView: View {
     @State private var showsStartOverConfirmation = false
     @State private var showsReplacementStylePicker = false
     @State private var rollPendingDeletion: Roll?
+    @State private var targetingRoll = false
 
     var body: some View {
         let _ = print("[Nine] HomeView body rendered · activeRoll exists: \(viewModel.activeRoll != nil) · resumeState exists: \(viewModel.resumeState != nil)")
@@ -38,6 +41,14 @@ struct HomeView: View {
                         createSection
                     }
 
+                    Button {
+                        viewModel.showsRollImporter = true
+                    } label: {
+                        NineSharingLabel(title: targetingRoll ? "Drop Shared Roll Here" : "Or Import Shared Roll")
+                    }
+                    .frame(minHeight: 44)
+                    .disabled(viewModel.isTransferringRoll)
+
                     if !viewModel.savedFirstPassRolls.isEmpty {
                         savedRollsList
                     }
@@ -60,6 +71,9 @@ struct HomeView: View {
                 }
                 .padding(.horizontal, NineLayout.horizontalScreenMargin)
                 .frame(maxWidth: .infinity)
+            }
+            .onDrop(of: [UTType.nineRoll], isTargeted: $targetingRoll) { providers in
+                viewModel.acceptRollDrop(providers)
             }
             .safeAreaInset(edge: .bottom, spacing: 0) {
                 Link(destination: URL(string: "https://ninecamapp.com/privacy/")!) {
@@ -163,7 +177,11 @@ struct HomeView: View {
 
     private var startNewRollButton: some View {
         VStack(spacing: NineSpacing.medium) {
-            if viewModel.hasInProgressRoll {
+            if !access.canStart {
+                NinePrimaryButton(title: "Unlock Unlimited Rolls") {
+                    access.showingOffer = true
+                }
+            } else if viewModel.hasInProgressRoll {
                 NineSecondaryButton(title: "Start New Roll") {
                     withAnimation(NineMotion.standard) {
                         showsStartOverConfirmation = true
@@ -174,6 +192,16 @@ struct HomeView: View {
                     Task {
                         await onStartRoll?(selectedMode, false)
                     }
+                }
+            }
+            if !access.unlimited && access.remaining > 0 {
+                Button {
+                    access.showingOffer = true
+                } label: {
+                    Text(access.remaining == 1 ? "1 free roll left  ·  Unlock Nine" : "\(access.remaining) free rolls left  ·  Unlock Nine")
+                        .font(NineType.body)
+                        .foregroundStyle(.white.opacity(0.72))
+                        .frame(minHeight: 44)
                 }
             }
         }
@@ -292,6 +320,15 @@ struct HomeView: View {
                         SavedFirstPassRollRow(roll: roll)
                     }
                     .buttonStyle(.plain)
+                    .contextMenu {
+                        if roll.phase == .awaitingSecondPass {
+                            Button {
+                                Task { await viewModel.prepareRollShare(roll) }
+                            } label: {
+                                Label("Share First Pass", image: "RollCollaboration")
+                            }
+                        }
+                    }
                     .contentShape(Rectangle())
                     .listRowInsets(EdgeInsets(top: 5, leading: 0, bottom: 5, trailing: 0))
                     .listRowSeparator(.hidden)
@@ -370,7 +407,7 @@ private struct SavedFirstPassRollRow: View {
                     .foregroundStyle(.white)
                     .lineLimit(1)
 
-                Text(savedRollStatus)
+                Text((roll.isSharedRoll ? "Shared · " : "") + savedRollStatus)
                     .font(NineType.rollListStatus)
                     .foregroundStyle(.white.opacity(0.48))
 
@@ -381,6 +418,10 @@ private struct SavedFirstPassRollRow: View {
             }
 
             Spacer(minLength: 0)
+
+            if roll.receivedFirstPass {
+                ReceivedRollIcon()
+            }
         }
         .padding(10)
         .frame(maxWidth: .infinity, minHeight: 76, alignment: .leading)
@@ -424,6 +465,16 @@ private struct SavedFirstPassRollRow: View {
                 .stroke(.white.opacity(0.1), lineWidth: 1)
         }
         .clipped()
+    }
+}
+
+private struct ReceivedRollIcon: View {
+    var body: some View {
+        NineCollaborationMark()
+            .frame(width: 24, height: 24)
+            .padding(.trailing, 11)
+            .accessibilityElement()
+            .accessibilityLabel("Received roll")
     }
 }
 
@@ -492,6 +543,10 @@ private struct ArchiveRollRow: View {
             }
 
             Spacer(minLength: 0)
+
+            if roll.importFingerprint != nil {
+                ReceivedRollIcon()
+            }
         }
         .padding(10)
         .frame(maxWidth: .infinity, minHeight: 76, alignment: .leading)
@@ -538,5 +593,65 @@ private struct MiniContactSheetPlaceholder: View {
 private extension Array {
     subscript(safe index: Index) -> Element? {
         indices.contains(index) ? self[index] : nil
+    }
+}
+
+struct LifetimeOffer: View {
+    @ObservedObject var access: RollAccess
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(spacing: NineSpacing.large) {
+                    NineBrandMark().frame(width: 120, height: 120)
+                    Text("Unlimited Rolls")
+                        .font(NineType.screenTitle)
+                    Text("Unlock Nine for life with a single purchase.\nNo subscription.")
+                    if access.remaining == 0 {
+                        Text("You’ve used all three free rolls. You can still finish saved and shared rolls, view your photos and export them anytime.")
+                    } else {
+                        Text("Your first three rolls are free. A roll counts when you finish its first nine frames. Rolls you receive are always free.")
+                    }
+                    if access.pending {
+                        Text("Your purchase is awaiting approval.")
+                    } else if let price = access.product?.displayPrice, access.verifiedApp {
+                        NinePrimaryButton(title: "Unlock for " + price, isDisabled: access.busy) {
+                            Task { await access.purchase() }
+                        }
+                    } else if !access.busy {
+                        NineSecondaryButton(title: "Try Again") {
+                            Task { await access.loadOffer() }
+                        }
+                    }
+                    if access.busy { ProgressView().tint(.white) }
+                    if let note = access.note {
+                        Text(note).font(NineType.body)
+                    }
+                    VStack(spacing: 4) {
+                        Text("Already bought Nine? Your original purchase includes unlimited rolls.")
+                            .font(NineType.body)
+                            .foregroundStyle(.secondary)
+                        Button("Restore Purchases") {
+                            Task { await access.restore() }
+                        }
+                        .frame(minHeight: 44)
+                        .disabled(access.busy)
+                    }
+                }
+                .font(.body)
+                .multilineTextAlignment(.center)
+                .padding(NineLayout.margin)
+            }
+            .background(Color.black)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Close") { dismiss() }
+                }
+            }
+        }
+        .tint(.white)
+        .preferredColorScheme(.dark)
+        .task { await access.loadOffer() }
     }
 }

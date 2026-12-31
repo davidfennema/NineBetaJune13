@@ -65,3 +65,60 @@ struct ActivityView: UIViewControllerRepresentable {
 
     func updateUIViewController(_ uiViewController: UIActivityViewController, context: Context) {}
 }
+
+
+private final class RollSharingInstructions: NSObject, UIActivityItemSource {
+    private let message: String
+    private let mailMessage: String
+
+    init(kind: NineRollDocument.Kind) {
+        let greeting: String
+        switch kind {
+        case .firstPass:
+            greeting = "I’ve shot nine frames. Your turn!"
+        case .completed:
+            greeting = "Our roll is developed! Come see what we made together."
+        }
+
+        func invitation(_ steps: String) -> String {
+            """
+            \(greeting)
+
+            \(steps)
+            Don’t have Nine? Your first three rolls are free.
+            ninecamapp.com
+            """
+        }
+        message = invitation("Press and hold the roll, tap More…, then Share. Choose Nine Camera.")
+        mailMessage = invitation("Press and hold the roll, then tap Share. Choose Nine Camera.")
+    }
+
+    func activityViewControllerPlaceholderItem(_ activityViewController: UIActivityViewController) -> Any {
+        message
+    }
+
+    func activityViewController(_ activityViewController: UIActivityViewController,
+                                itemForActivityType activityType: UIActivity.ActivityType?) -> Any? {
+        // Keep AirDrop, Save to Files and other file destinations attachment-only.
+        if activityType == .mail { return mailMessage }
+        return activityType == .message ? message : nil
+    }
+}
+
+struct RollFileActivityView: UIViewControllerRepresentable {
+    let item: NineRollShareItem
+    let onCompletion: (Bool, Error?) -> Void
+
+    func makeUIViewController(context: Context) -> UIActivityViewController {
+        let controller = UIActivityViewController(
+            activityItems: [item.url, RollSharingInstructions(kind: item.kind)],
+            applicationActivities: nil
+        )
+        controller.completionWithItemsHandler = { _, completed, _, error in
+            DispatchQueue.main.async { onCompletion(completed, error) }
+        }
+        return controller
+    }
+
+    func updateUIViewController(_ controller: UIActivityViewController, context: Context) {}
+}

@@ -1,0 +1,216 @@
+--- a/Nine.xcodeproj/project.pbxproj
++++ b/Nine.xcodeproj/project.pbxproj
+@@ -7,6 +7,10 @@
+ 	objects = {
+ 
+ /* Begin PBXBuildFile section */
++		AA1020000000000000000011 = {isa = PBXBuildFile; fileRef = AA1020000000000000000003; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
++		AA1020000000000000000010 = {isa = PBXBuildFile; fileRef = AA1020000000000000000002; };
++		AA1020000000000000000009 = {isa = PBXBuildFile; fileRef = AA1020000000000000000001; };
++		AA1020000000000000000008 = {isa = PBXBuildFile; fileRef = AA1020000000000000000001; };
+ 		B10000000000000000000001 /* NineApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000001 /* NineApp.swift */; };
+ 		B10000000000000000000002 /* RollModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000002 /* RollModel.swift */; };
+ 		B10000000000000000000003 /* RollViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000003 /* RollViewModel.swift */; };
+@@ -45,6 +49,7 @@
+ /* End PBXBuildFile section */
+ 
+ /* Begin PBXContainerItemProxy section */
++		AA1020000000000000000014 = {isa = PBXContainerItemProxy; containerPortal = F10000000000000000000002; proxyType = 1; remoteGlobalIDString = AA1020000000000000000013; remoteInfo = NineShare; };
+ 		G20000000000000000000001 /* PBXContainerItemProxy */ = {
+ 			isa = PBXContainerItemProxy;
+ 			containerPortal = F10000000000000000000002 /* Project object */;
+@@ -54,7 +59,17 @@
+ 		};
+ /* End PBXContainerItemProxy section */
+ 
++/* Begin PBXCopyFilesBuildPhase section */
++        AA1020000000000000000012 = {isa = PBXCopyFilesBuildPhase; buildActionMask = 2147483647; dstPath = ""; dstSubfolderSpec = 13; files = (AA1020000000000000000011, ); name = "Embed App Extensions"; runOnlyForDeploymentPostprocessing = 0; };
++/* End PBXCopyFilesBuildPhase section */
++
+ /* Begin PBXFileReference section */
++		AA1020000000000000000003 = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; path = NineShare.appex; sourceTree = BUILT_PRODUCTS_DIR; };
++		AA1020000000000000000006 = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = "NineShare.entitlements"; sourceTree = "<group>"; };
++		AA1020000000000000000005 = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = "Nine.entitlements"; sourceTree = "<group>"; };
++		AA1020000000000000000007 = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = "Info.plist"; sourceTree = "<group>"; };
++		AA1020000000000000000002 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ShareViewController.swift"; sourceTree = "<group>"; };
++		AA1020000000000000000001 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Persistence/ShareInbox.swift"; sourceTree = "<group>"; };
+ 		A10000000000000000000001 /* NineApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NineApp.swift; sourceTree = "<group>"; };
+ 		A10000000000000000000002 /* RollModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RollModel.swift; sourceTree = "<group>"; };
+ 		A10000000000000000000003 /* RollViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RollViewModel.swift; sourceTree = "<group>"; };
+@@ -107,6 +122,7 @@
+ /* End PBXFrameworksBuildPhase section */
+ 
+ /* Begin PBXGroup section */
++		AA1020000000000000000004 = {isa = PBXGroup; children = (AA1020000000000000000002, AA1020000000000000000005, AA1020000000000000000006, AA1020000000000000000007, ); path = ShareExtension; sourceTree = "<group>"; };
+ 		E10000000000000000000001 = {
+ 			isa = PBXGroup;
+ 			children = (
+@@ -121,6 +137,7 @@
+ 			isa = PBXGroup;
+ 			children = (
+ 				A10000000000000000000015 /* Nine.app */,
++				AA1020000000000000000003,
+ 				A20000000000000000000004 /* NineTests.xctest */,
+ 			);
+ 			name = Products;
+@@ -130,6 +147,8 @@
+ 			isa = PBXGroup;
+ 			children = (
+ 				A10000000000000000000001 /* NineApp.swift */,
++				AA1020000000000000000004,
++				AA1020000000000000000001,
+ 				E10000000000000000000004 /* Camera */,
+ 				E10000000000000000000005 /* Roll */,
+ 				E10000000000000000000006 /* Processing */,
+@@ -212,6 +231,7 @@
+ /* End PBXGroup section */
+ 
+ /* Begin PBXNativeTarget section */
++		AA1020000000000000000013 = {isa = PBXNativeTarget; buildConfigurationList = AA1020000000000000000017; buildPhases = (AA1020000000000000000016, ); buildRules = (); dependencies = (); name = NineShare; productName = NineShare; productReference = AA1020000000000000000003; productType = "com.apple.product-type.app-extension"; };
+ 		F10000000000000000000001 /* Nine */ = {
+ 			isa = PBXNativeTarget;
+ 			buildConfigurationList = F10000000000000000000004 /* Build configuration list for PBXNativeTarget "Nine" */;
+@@ -219,10 +239,12 @@
+ 				D10000000000000000000003 /* Sources */,
+ 				D10000000000000000000001 /* Frameworks */,
+ 				D10000000000000000000002 /* Resources */,
++				AA1020000000000000000012,
+ 			);
+ 			buildRules = (
+ 			);
+ 			dependencies = (
++				AA1020000000000000000015,
+ 			);
+ 			name = Nine;
+ 			productName = Nine;
+@@ -279,6 +301,7 @@
+ 			projectRoot = "";
+ 			targets = (
+ 				F10000000000000000000001 /* Nine */,
++				AA1020000000000000000013,
+ 				F20000000000000000000001 /* NineTests */,
+ 			);
+ 		};
+@@ -304,11 +327,13 @@
+ /* End PBXResourcesBuildPhase section */
+ 
+ /* Begin PBXSourcesBuildPhase section */
++		AA1020000000000000000016 = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (AA1020000000000000000009, AA1020000000000000000010, ); runOnlyForDeploymentPostprocessing = 0; };
+ 		D10000000000000000000003 /* Sources */ = {
+ 			isa = PBXSourcesBuildPhase;
+ 			buildActionMask = 2147483647;
+ 			files = (
+ 				B10000000000000000000001 /* NineApp.swift in Sources */,
++				AA1020000000000000000008,
+ 				B10000000000000000000002 /* RollModel.swift in Sources */,
+ 				B10000000000000000000003 /* RollViewModel.swift in Sources */,
+ 				B10000000000000000000016 /* RollTitleGenerator.swift in Sources */,
+@@ -354,6 +379,7 @@
+ /* End PBXSourcesBuildPhase section */
+ 
+ /* Begin PBXTargetDependency section */
++		AA1020000000000000000015 = {isa = PBXTargetDependency; target = AA1020000000000000000013; targetProxy = AA1020000000000000000014; };
+ 		G20000000000000000000002 /* PBXTargetDependency */ = {
+ 			isa = PBXTargetDependency;
+ 			target = F10000000000000000000001 /* Nine */;
+@@ -362,6 +388,46 @@
+ /* End PBXTargetDependency section */
+ 
+ /* Begin XCBuildConfiguration section */
++        AA1020000000000000000019 = {
++            isa = XCBuildConfiguration;
++            buildSettings = {
++                APPLICATION_EXTENSION_API_ONLY = YES;
++                CODE_SIGN_ENTITLEMENTS = Nine/ShareExtension/NineShare.entitlements;
++                CODE_SIGN_STYLE = Automatic;
++                GENERATE_INFOPLIST_FILE = NO;
++                INFOPLIST_FILE = Nine/ShareExtension/Info.plist;
++                IPHONEOS_DEPLOYMENT_TARGET = 18.0;
++                LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks @executable_path/../../Frameworks";
++                PRODUCT_BUNDLE_IDENTIFIER = com.afterimage.camera.share;
++                PRODUCT_NAME = NineShare;
++                SKIP_INSTALL = YES;
++                SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
++                SUPPORTS_MACCATALYST = NO;
++                SWIFT_VERSION = 5.0;
++                TARGETED_DEVICE_FAMILY = 1;
++            };
++            name = Release;
++        };
++        AA1020000000000000000018 = {
++            isa = XCBuildConfiguration;
++            buildSettings = {
++                APPLICATION_EXTENSION_API_ONLY = YES;
++                CODE_SIGN_ENTITLEMENTS = Nine/ShareExtension/NineShare.entitlements;
++                CODE_SIGN_STYLE = Automatic;
++                GENERATE_INFOPLIST_FILE = NO;
++                INFOPLIST_FILE = Nine/ShareExtension/Info.plist;
++                IPHONEOS_DEPLOYMENT_TARGET = 18.0;
++                LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks @executable_path/../../Frameworks";
++                PRODUCT_BUNDLE_IDENTIFIER = com.afterimage.camera.share;
++                PRODUCT_NAME = NineShare;
++                SKIP_INSTALL = YES;
++                SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
++                SUPPORTS_MACCATALYST = NO;
++                SWIFT_VERSION = 5.0;
++                TARGETED_DEVICE_FAMILY = 1;
++            };
++            name = Debug;
++        };
+ 		C10000000000000000000001 /* Debug */ = {
+ 			isa = XCBuildConfiguration;
+ 			buildSettings = {
+@@ -387,6 +453,8 @@
+ 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+ 				DEBUG_INFORMATION_FORMAT = dwarf;
+ 				DEVELOPMENT_TEAM = LH5L8WMW7Z;
++				CURRENT_PROJECT_VERSION = 102;
++				MARKETING_VERSION = 1.1;
+ 				ENABLE_STRICT_OBJC_MSGSEND = YES;
+ 				ENABLE_TESTABILITY = YES;
+ 				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+@@ -433,6 +501,8 @@
+ 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+ 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+ 				DEVELOPMENT_TEAM = LH5L8WMW7Z;
++				CURRENT_PROJECT_VERSION = 102;
++				MARKETING_VERSION = 1.1;
+ 				ENABLE_STRICT_OBJC_MSGSEND = YES;
+ 				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+ 				GCC_C_LANGUAGE_STANDARD = gnu17;
+@@ -457,11 +527,11 @@
+ 			buildSettings = {
+ 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+ 				CODE_SIGN_STYLE = Automatic;
+-				CURRENT_PROJECT_VERSION = 101;
++				CODE_SIGN_ENTITLEMENTS = Nine/ShareExtension/Nine.entitlements;
++                SWIFT_ACTIVE_COMPILATION_CONDITIONS = "$(inherited) NINE_INBOX";
+ 				GENERATE_INFOPLIST_FILE = NO;
+ 				INFOPLIST_FILE = Nine/Info.plist;
+ 				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
+-				MARKETING_VERSION = 1.1;
+ 				PRODUCT_BUNDLE_IDENTIFIER = com.afterimage.camera;
+ 				PRODUCT_NAME = Nine;
+ 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+@@ -479,11 +549,11 @@
+ 			buildSettings = {
+ 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+ 				CODE_SIGN_STYLE = Automatic;
+-				CURRENT_PROJECT_VERSION = 101;
++				CODE_SIGN_ENTITLEMENTS = Nine/ShareExtension/Nine.entitlements;
++                SWIFT_ACTIVE_COMPILATION_CONDITIONS = "$(inherited) NINE_INBOX";
+ 				GENERATE_INFOPLIST_FILE = NO;
+ 				INFOPLIST_FILE = Nine/Info.plist;
+ 				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
+-				MARKETING_VERSION = 1.1;
+ 				PRODUCT_BUNDLE_IDENTIFIER = com.afterimage.camera;
+ 				PRODUCT_NAME = Nine;
+ 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+@@ -541,6 +611,7 @@
+ /* End XCBuildConfiguration section */
+ 
+ /* Begin XCConfigurationList section */
++        AA1020000000000000000017 = {isa = XCConfigurationList; buildConfigurations = (AA1020000000000000000018, AA1020000000000000000019, ); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
+ 		F10000000000000000000003 /* Build configuration list for PBXProject "Nine" */ = {
+ 			isa = XCConfigurationList;
+ 			buildConfigurations = (
